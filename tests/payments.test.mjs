@@ -50,7 +50,8 @@ test("checkout pre-fills read-only demo card fields, like the demo login", () =>
   const html = renderToStaticMarkup(h(CheckoutView, props));
   assert.match(html, /<h1[^>]*>Confirm and pay<\/h1>/);
   assert.match(html, /Use the pre-filled demo card/);
-  assert.ok(html.includes(`readOnly="" value="${demoCard.number}"`), "the demo card number is pre-filled and read-only");
+  // React 18 renders `readonly`, React 19 `readOnly`.
+  assert.match(html, new RegExp(`readonly="" value="${demoCard.number}"`, "i"), "the demo card number is pre-filled and read-only");
   assert.equal((html.match(/<input /g) ?? []).length, (html.match(/readOnly=""|readonly=""/gi) ?? []).length, "every field is read-only");
   assert.match(html, /aria-label="CVC, masked"/);
   assert.match(html, /<dt>Total<\/dt><dd>\$1,065<\/dd>/);
