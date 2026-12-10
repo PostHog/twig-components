@@ -128,7 +128,11 @@ export function LabDirectory({ page, choose, showMarker, onVisitLab }: {
 }
 
 /** First-visit orientation. Hosts own navigation and analytics. */
-export function PlaygroundHome({ onInspect, onStart, onSelect, onVisitLab }: {
+export function PlaygroundHome({ onInspect, onStart, onSelect, onVisitLab, labs = true, tour = true }: {
+  /** Show “Learn with labs”. Hosts without labs turn it off. */
+  labs?: boolean;
+  /** Show “Take a tour”. Hosts without the tour turn it off. */
+  tour?: boolean;
   onInspect: () => void;
   onStart?: () => void;
   onSelect?: (id: TouchpointId) => void;
@@ -138,19 +142,19 @@ export function PlaygroundHome({ onInspect, onStart, onSelect, onVisitLab }: {
   return <section className="vac-lab vac-playground-home" aria-label="Playground Home">
     <h3>Meet Twig</h3>
     <p>Twig is a demo vacation rental site. The PostHog Playground reveals the PostHog events and code behind it.</p>
-    <div className="vac-home-panel">
+    {tour && <div className="vac-home-panel">
       <button type="button" className="vac-home-tour" onClick={onStart ?? onInspect}>
         <strong>Take a tour</strong>
         <span aria-hidden="true">→</span>
       </button>
-    </div>
+    </div>}
     <div className="vac-home-panel">
       <button type="button" className="vac-home-explore" onClick={onInspect}>
         <strong>Explore on your own</strong>
         <span aria-hidden="true">→</span>
       </button>
     </div>
-    <section className="vac-home-panel vac-home-labs" aria-label="Learn with labs">
+    {labs && <section className="vac-home-panel vac-home-labs" aria-label="Learn with labs">
       <div className="vac-home-panel-intro">
         <h4>Learn with labs</h4>
         <p>Go deeper with guided, hands-on lessons for each PostHog product.</p>
@@ -169,7 +173,7 @@ export function PlaygroundHome({ onInspect, onStart, onSelect, onVisitLab }: {
         </details>;
       })}
       </nav>
-    </section>
+    </section>}
   </section>;
 }
 
@@ -486,8 +490,10 @@ function ConsoleControl({ label, disabled, onClick, children, surface = false }:
 }
 
 /** Persistent tools rail. Hosts own picking, placement, and analytics. */
-export function PlaygroundToolRail({ open, picking, selectedId, page, onOpen, onCollapse, onPick, onSelect, toggleRef, pickerRef, onHomeOpened, homeOpen, onHelpOpened, helpOpen = false, joinedBranding = false, productSelection = false }: {
+export function PlaygroundToolRail({ open, picking, selectedId, page, onOpen, onCollapse, onPick, onSelect, toggleRef, pickerRef, onHomeOpened, homeOpen, onHelpOpened, helpOpen = false, joinedBranding = false, productSelection = false, products = true }: {
   productSelection?: boolean;
+  /** Show the four product buttons. Hosts without labs turn them off. */
+  products?: boolean;
   joinedBranding?: boolean;
   homeOpen?: boolean;
   onHomeOpened?: () => void;
@@ -533,7 +539,7 @@ export function PlaygroundToolRail({ open, picking, selectedId, page, onOpen, on
         {/* Exact IconCursorBox from @posthog/icons, matching the existing product asset source. */}
         <InspectorCursorIcon /><TooltipBubble id={`${tipId}-inspect`} role="tooltip" className="vac-tool-tip">Inspect Twig</TooltipBubble>
       </button>
-      {tools.map(item => <button key={item.tool} type="button" aria-label={productSelection ? `Choose ${item.tool}` : `Open ${item.tool} labs`} aria-describedby={`${tipId}-${item.id}`} aria-pressed={open && !homeActive && !picking && selectedTool === item.tool} onClick={() => { if (!productSelection && open && !homeActive && !picking && selectedTool === item.tool) onCollapse(); else onSelect(item.id); }}>
+      {products && tools.map(item => <button key={item.tool} type="button" aria-label={productSelection ? `Choose ${item.tool}` : `Open ${item.tool} labs`} aria-describedby={`${tipId}-${item.id}`} aria-pressed={open && !homeActive && !picking && selectedTool === item.tool} onClick={() => { if (!productSelection && open && !homeActive && !picking && selectedTool === item.tool) onCollapse(); else onSelect(item.id); }}>
         <img src={productIcons[item.tool]} width={22} height={22} alt="" /><TooltipBubble id={`${tipId}-${item.id}`} role="tooltip" className="vac-tool-tip">{productSelection ? `Choose ${item.tool}` : `${item.tool} labs`}</TooltipBubble>
       </button>)}
     </div>
