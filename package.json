@@ -271,6 +271,46 @@
     "./trip-planner-evaluations": {
       "types": "./dist/trip-planner-evaluations.d.ts",
       "import": "./dist/trip-planner-evaluations.js"
+    },
+    "./hosting": {
+      "types": "./dist/Hosting.d.ts",
+      "import": "./dist/Hosting.js"
+    },
+    "./payments": {
+      "types": "./dist/payments.d.ts",
+      "import": "./dist/payments.js"
+    },
+    "./payments-ui": {
+      "types": "./dist/PaymentViews.d.ts",
+      "import": "./dist/PaymentViews.js"
+    },
+    "./protection": {
+      "types": "./dist/protection.d.ts",
+      "import": "./dist/protection.js"
+    },
+    "./protection-ui": {
+      "types": "./dist/ProtectionViews.d.ts",
+      "import": "./dist/ProtectionViews.js"
+    },
+    "./messages": {
+      "types": "./dist/messages.d.ts",
+      "import": "./dist/messages.js"
+    },
+    "./messages-ui": {
+      "types": "./dist/MessageViews.d.ts",
+      "import": "./dist/MessageViews.js"
+    },
+    "./support-cases": {
+      "types": "./dist/support.d.ts",
+      "import": "./dist/support.js"
+    },
+    "./support-cases-ui": {
+      "types": "./dist/SupportViews.d.ts",
+      "import": "./dist/SupportViews.js"
+    },
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "import": "./dist/host.js"
     }
   },
   "scripts": {
@@ -486,6 +526,36 @@
       ],
       "trip-planner-evaluations": [
         "dist/trip-planner-evaluations.d.ts"
+      ],
+      "hosting": [
+        "dist/Hosting.d.ts"
+      ],
+      "host": [
+        "dist/host.d.ts"
+      ],
+      "payments": [
+        "dist/payments.d.ts"
+      ],
+      "payments-ui": [
+        "dist/PaymentViews.d.ts"
+      ],
+      "protection": [
+        "dist/protection.d.ts"
+      ],
+      "protection-ui": [
+        "dist/ProtectionViews.d.ts"
+      ],
+      "messages": [
+        "dist/messages.d.ts"
+      ],
+      "messages-ui": [
+        "dist/MessageViews.d.ts"
+      ],
+      "support-cases": [
+        "dist/support.d.ts"
+      ],
+      "support-cases-ui": [
+        "dist/SupportViews.d.ts"
       ]
     }
   }

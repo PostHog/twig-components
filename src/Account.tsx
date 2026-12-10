@@ -1,5 +1,6 @@
 "use client";
 
+import { coverName } from "./protection.js";
 import {
   useEffect,
   useId,
@@ -20,10 +21,11 @@ export type TravelerProfile = {
   bio?: string;
 };
 
-export type AccountSection = "profile" | "saved" | "bookings" | "settings";
+export type AccountSection = "profile" | "saved" | "bookings" | "messages" | "support" | "payments" | "settings";
 
-export type AccountLink = {
-  id: AccountSection;
+/** Account links default to Twig's traveler sections. Other menus, such as hosting, pass their own IDs. */
+export type AccountLink<Id extends string = AccountSection> = {
+  id: Id;
   label: string;
   href: string;
 };
@@ -37,6 +39,8 @@ export type BookedStaySummary = {
   guestsLabel: string;
   statusLabel?: string;
   status?: "confirmed" | "canceled";
+  /** The simulated payment, for Trip details. Older bookings have none. */
+  payment?: { amountLabel: string; cardLabel: string; refunded: boolean };
 };
 
 export type AccountSettingsValue = TravelerProfile & {
@@ -67,6 +71,8 @@ export function DefaultAvatarIcon({ className = "" }: { className?: string }) {
 
 export type LoginViewProps = {
   email: string;
+  /** Defaults to “Log in to Twig”. */
+  title?: string;
   passwordMask?: string;
   loading?: boolean;
   errorMessage?: string | null;
@@ -77,6 +83,7 @@ export type LoginViewProps = {
 /** A fixed-credential login view. No credential value is submitted to the host. */
 export function LoginView({
   email,
+  title = "Log in to Twig",
   passwordMask = "••••••••••••",
   loading = false,
   errorMessage,
@@ -94,7 +101,7 @@ export function LoginView({
   return (
     <section className={`twig-login-view${className ? ` ${className}` : ""}`} aria-labelledby={titleId}>
       <div className="twig-login-card">
-        <h1 id={titleId}>Log in to Twig</h1>
+        <h1 id={titleId}>{title}</h1>
         <p className="twig-login-hint twig-account-muted">
           <svg className="twig-login-hint-icon" viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="8" />
@@ -126,7 +133,7 @@ export function LoginView({
 
 export type ProfileMenuProps = {
   profile: TravelerProfile;
-  links: readonly AccountLink[];
+  links: readonly AccountLink<string>[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSignOut: () => void;
@@ -251,12 +258,51 @@ export function AccountLayout({
   );
 }
 
+/** How long a saved-change message stays before it clears. */
+export const saveStatusMs = 4000;
+
+/**
+ * A saved change: a cobalt check and message that clears after `saveStatusMs`. The live region
+ * stays mounted so the message is announced. Errors don't belong here; they stay until fixed.
+ */
+export function SaveStatus({ message, className = "" }: { message?: string | null; className?: string }): ReactElement {
+  const [cleared, setCleared] = useState<string | null>(null);
+  useEffect(() => {
+    if (!message) {
+      setCleared(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setCleared(message), saveStatusMs);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  const shown = message && cleared !== message ? message : null;
+  return (
+    <p className={`twig-save-status${className ? ` ${className}` : ""}`} role="status">
+      {shown && <span className="twig-verified-status"><VerifiedCheck />{shown}</span>}
+    </p>
+  );
+}
+
+function VerifiedCheck(): ReactElement {
+  return <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
+}
+
+/** Simulated identity verification for an account. Unverified accounts link to the verification flow. */
+export type AccountIdentity =
+  | { verified: true }
+  | { verified: false; verifyHref: string };
+
 export type ProfileOverviewProps = {
   profile: TravelerProfile;
   onBioChange?: (bio: string) => void;
+  /** The small label above the name. Hosts use “Twig host”. */
+  roleLabel?: string;
+  /** Shown as an Identity verification row. Leave out for accounts without verification. */
+  identity?: AccountIdentity;
+  onNavigate?: AccountNavigationHandler;
 };
 
-export function ProfileOverview({ profile, onBioChange }: ProfileOverviewProps): ReactElement {
+export function ProfileOverview({ profile, onBioChange, roleLabel = "Twig traveler", identity, onNavigate }: ProfileOverviewProps): ReactElement {
   const bioId = useId();
   const [editingBio, setEditingBio] = useState(false);
   const [bioDraft, setBioDraft] = useState(profile.bio ?? "");
@@ -282,7 +328,7 @@ export function ProfileOverview({ profile, onBioChange }: ProfileOverviewProps):
         <div className="twig-profile-card-intro">
           <DefaultAvatarIcon className="twig-profile-avatar-large" />
           <div>
-            <span className="vac-eyebrow">Twig traveler</span>
+            <span className="vac-eyebrow">{roleLabel}</span>
             <h2>{profile.displayName}</h2>
           </div>
         </div>
@@ -315,6 +361,16 @@ export function ProfileOverview({ profile, onBioChange }: ProfileOverviewProps):
         )}
         <dl className="twig-profile-facts">
           {profile.homeTown && <div><dt>Home town</dt><dd>{profile.homeTown}</dd></div>}
+          {identity && (
+            <div>
+              <dt>Identity verification</dt>
+              <dd>
+                {identity.verified
+                  ? <span className="twig-verified-status"><VerifiedCheck />Verified</span>
+                  : <a className="vac-button vac-primary twig-profile-verify" href={identity.verifyHref} onClick={(event) => followLink(event, identity.verifyHref, onNavigate)}>Verify your identity</a>}
+              </dd>
+            </div>
+          )}
         </dl>
       </div>
     </section>
@@ -474,7 +530,7 @@ function BookingCancelControl({ booking, onCancel }: { booking: BookedStaySummar
   return confirming ? <div className="twig-booking-cancel-confirm" role="group" aria-label={`Cancel ${booking.stay.title ?? booking.stay.setting}`}>
     <p>Cancel this stay? It will remain in your booking history. You can book these dates again.</p>
     <div className="twig-booking-cancel-actions">
-      <button type="button" className="vac-button" onClick={() => { onCancel(booking); setConfirming(false); }}>Confirm cancellation</button>
+      <button type="button" className="vac-button vac-primary" onClick={() => { onCancel(booking); setConfirming(false); }}>Confirm cancellation</button>
       <button type="button" className="vac-text-button" onClick={() => setConfirming(false)}>Keep stay</button>
     </div>
   </div> : <button type="button" className="vac-text-button" onClick={() => setConfirming(true)}>Cancel stay</button>;
@@ -486,14 +542,29 @@ export function TripDetailsView({
   errorMessage,
   onRetry,
   highlightRetry = false,
+  messageHref,
+  helpHref,
+  onNavigate,
 }: {
   booking: BookedStaySummary;
   hostName?: string;
   errorMessage?: string;
   onRetry?: () => void;
   highlightRetry?: boolean;
+  /** The conversation with the host, available once a stay is booked. */
+  messageHref?: string;
+  /** Support for this booking; starts with the AI support agent. */
+  helpHref?: string;
+  onNavigate?: AccountNavigationHandler;
 }): ReactElement {
-  if (booking.status === "canceled") return <div><h3>Stay canceled</h3><p>This stay is in your booking history. You can book these dates again.</p></div>;
+  if (booking.status === "canceled") return <div>
+    <h3>Stay canceled</h3>
+    <p>This stay is in your booking history. You can book these dates again.</p>
+    {booking.payment?.refunded && <dl className="twig-trip-facts">
+      <div><dt>Refunded</dt><dd>{booking.payment.amountLabel}</dd></div>
+      <div><dt>Refunded to</dt><dd>{booking.payment.cardLabel}</dd></div>
+    </dl>}
+  </div>;
   if (errorMessage) return <div className="twig-trip-error">
     <div role="alert">
       <h3>Ooopsie :( something went wrong</h3>
@@ -512,7 +583,14 @@ export function TripDetailsView({
         <div><dt>Dates</dt><dd>{booking.dateLabel}</dd></div>
         <div><dt>Guests</dt><dd>{booking.guestsLabel}</dd></div>
         <div className="twig-trip-host"><dt>Host</dt><dd>{hostName ?? "Host information unavailable"}</dd></div>
+        {booking.payment && <div><dt>Paid</dt><dd>{booking.payment.amountLabel}</dd></div>}
+        {booking.payment && <div><dt>Payment method</dt><dd>{booking.payment.cardLabel}</dd></div>}
+        {booking.payment && <div><dt>Protection</dt><dd>{coverName}</dd></div>}
       </dl>
+      {(messageHref || helpHref) && <div className="twig-trip-actions">
+        {messageHref && <a className="vac-button" href={messageHref} onClick={(event) => followLink(event, messageHref, onNavigate)}>Message host</a>}
+        {helpHref && <a className="vac-button" href={helpHref} onClick={(event) => followLink(event, helpHref, onNavigate)}>Get help</a>}
+      </div>}
       <p className="twig-trip-note">
         <svg className="twig-trip-note-icon" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="10" cy="10" r="8" />
@@ -531,6 +609,9 @@ export type AccountSettingsViewProps = {
   onSave: () => void;
   saving?: boolean;
   statusMessage?: string | null;
+  /** Adds an Identity verification row to Personal details. */
+  identity?: AccountIdentity;
+  onNavigate?: AccountNavigationHandler;
 };
 
 export function AccountSettingsView({
@@ -539,6 +620,8 @@ export function AccountSettingsView({
   onSave,
   saving = false,
   statusMessage,
+  identity,
+  onNavigate,
 }: AccountSettingsViewProps): ReactElement {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -554,6 +637,21 @@ export function AccountSettingsView({
           <dl className="twig-account-static-details">
             <div><dt>Display name</dt><dd>{value.displayName}</dd></div>
             <div><dt>Email</dt><dd>{value.email}</dd></div>
+            {identity && (
+              <div>
+                <dt>Identity verification</dt>
+                <dd className="twig-account-identity-row">
+                  {identity.verified ? (
+                    <span className="twig-verified-status"><VerifiedCheck />Verified</span>
+                  ) : (
+                    <>
+                      <span>Not verified</span>
+                      <a className="vac-text-button" href={identity.verifyHref} onClick={(event) => followLink(event, identity.verifyHref, onNavigate)}>Verify</a>
+                    </>
+                  )}
+                </dd>
+              </div>
+            )}
           </dl>
         </fieldset>
         <fieldset>
@@ -563,7 +661,7 @@ export function AccountSettingsView({
         </fieldset>
         <div className="twig-account-settings-actions">
           <button className="vac-button vac-primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
-          {statusMessage && <p role="status">{statusMessage}</p>}
+          <SaveStatus message={statusMessage} />
         </div>
       </form>
     </section>
