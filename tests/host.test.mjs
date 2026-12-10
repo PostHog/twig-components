@@ -181,7 +181,7 @@ test("host views render reservations, the empty state, and calendar states", asy
   ] }));
   assert.match(booked, /Edgar Hogg/);
   assert.match(booked, /<p>Renamed shack<\/p>/, "each card names its own stay");
-  assert.match(booked, new RegExp(`<p>${other.title.replace("'", "&#x27;")}</p>`));
+  assert.match(booked, new RegExp(`<p>${other.title.replaceAll("'", "&#x27;").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</p>`));
   assert.doesNotMatch(booked, /Someone/, "reservations at other hosts' stays are left out");
 
   const single = renderToStaticMarkup(h(HostStayPicker, { stays: base.stays.slice(0, 1), value: stay.id, onChange: () => {} }));

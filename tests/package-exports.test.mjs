@@ -19,12 +19,35 @@ const consumerExports = {
   "ai-evidence": ["PlaygroundTraceExplorer", "PlaygroundGeneration", "PlaygroundEvaluation", "generationMessages", "generationModelLabel"],
   "replay-controls": ["ReplayControls", "RecordingControls", "replayTime"],
   "error-evidence": ["PlaygroundEvidenceStatus", "PlaygroundIssueList", "PlaygroundIssuePage", "PlaygroundStackFrames"],
+  // Host features that Twig.com imports.
+  "hosting": ["HostCalendarView", "HostListingEditor", "HostProfileView", "HostReservationsView", "HostStayPicker", "HostVerificationView"],
+  "host": ["catalogListing", "hostAmenityOptions", "hostCharacter", "hostListing", "hostReducer", "hostStays", "parseHostState", "reservedNights"],
+  "payments": ["cardLabel", "demoCardPayment", "hostPayouts", "isBookingPayment", "moneyLabel", "stayDatesLabel"],
+  "payments-ui": ["CheckoutView", "HostEarningsView", "PaymentsView"],
+  "protection": ["claimDecisionDue", "claimOutcome", "claimReimbursements", "claimableReservations", "newClaim", "recentGuestStays"],
+  "protection-ui": ["HostClaimView", "HostProtectionView"],
+  "messages": ["cannedReply", "isUnread", "messagesReducer", "nextReplyAt", "parseMessagesState", "visibleMessages"],
+  "messages-ui": ["ConversationView", "InboxView"],
+  "support-cases": ["caseLabel", "newSupportCase", "parseSupportState", "supportReducer", "supportReply", "supportTopicLabel"],
+  "support-cases-ui": ["SupportEscalation"],
 };
 
-test("Playground and compact consumer imports retain their public components and helpers", async () => {
+// Constants and initial states that Twig.com imports from the same paths.
+const consumerValues = {
+  "host": ["initialHostState"],
+  "protection": ["claimReviewMs", "coverName"],
+  "messages": ["initialMessagesState", "replyDelayMs"],
+  "support-cases": ["initialSupportState", "supportAgentName", "supportReplyDelayMs", "supportTeamName"],
+};
+
+test("consumer imports retain their public components and helpers", async () => {
   for (const [path, names] of Object.entries(consumerExports)) {
     const module = await import(`${packageName}/${path}`);
     for (const name of names) assert.equal(typeof module[name], "function", `${path}: ${name}`);
+  }
+  for (const [path, names] of Object.entries(consumerValues)) {
+    const module = await import(`${packageName}/${path}`);
+    for (const name of names) assert.notEqual(module[name], undefined, `${path}: ${name}`);
   }
 });
 
