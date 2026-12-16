@@ -60,7 +60,78 @@ import "../src/lab.css";
 import "./workbench.css";
 
 import { SupportAgent } from "../src/SupportAgent.js";
+import { HostCalendarView, HostListingEditor, HostProfileView, HostReservationsView, HostStayPicker, HostVerificationView, HostVerifiedMarker } from "../src/Hosting.js";
+import { catalogListing, hostAmenityOptions, hostListing, hostReducer, hostStays, initialHostState, reservedNights, type HostReservation } from "../src/host.js";
+import { stays as catalogStays } from "../src/catalog.js";
 import { SupportEvalsProvider, SupportEvalsLab, useSupportEvals } from "../src/SupportEvalsLab.js";
+
+type HostScreen = "login" | "reservations" | "listing" | "calendar" | "verify";
+const hostPreviewReservation: HostReservation = { id: "wb-reservation", stayId: "stay-01", guestName: "Edgar Hogg", checkIn: addDateDays(todayIso(), 9), checkOut: addDateDays(todayIso(), 12), guests: 2 };
+function todayIso() { return new Date().toISOString().slice(0, 10); }
+
+function HostingPreview() {
+  const [twoStays, setTwoStays] = useState(false);
+  const [reservations, setReservations] = useState<HostReservation[]>([]);
+  const [stayId, setStayId] = useState("stay-01");
+  const [state, dispatch] = useReducer(hostReducer, initialHostState);
+  // "Two stays" borrows a second catalog stay so the picker can be previewed.
+  const owned = twoStays ? [hostStays("woodrow-sparks")[0], catalogStays.find((item) => item.id !== "stay-01")!] : hostStays("woodrow-sparks").slice(0, 1);
+  const stay = owned.find((item) => item.id === stayId) ?? owned[0];
+  const summaries = owned.map((item) => ({ stay: item, title: hostListing(state, item).title }));
+  const picker = <HostStayPicker stays={summaries} value={stay.id} onChange={setStayId} />;
+  const stayReservations = reservations.filter((item) => item.stayId === stay.id);
+  const [screen, setScreen] = useState<HostScreen>("login");
+  const [failSave, setFailSave] = useState(false);
+  const [failCheck, setFailCheck] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const listing = hostListing(state, stay);
+  const image = () => <div className="vac-image"><span>Stay photo</span></div>;
+  const navigate = (href: string) => setScreen(href.endsWith("calendar") ? "calendar" : href.endsWith("listing") ? "listing" : href.endsWith("verify") ? "verify" : "reservations");
+  const minDate = todayIso();
+  return <div className="vac-app">
+    <div className="workbench-controls">
+      {(["login", "reservations", "listing", "calendar", "verify"] as const).map((item) => <button key={item} type="button" aria-pressed={screen === item} disabled={item !== "login" && !state.signedIn} onClick={() => setScreen(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}
+      <button type="button" onClick={() => setReservations((items) => items.length ? [] : [hostPreviewReservation])}>{reservations.length ? "Remove reservation" : "Add Edgar's reservation"}</button>
+      <label><input type="checkbox" checked={twoStays} onChange={(event) => { setTwoStays(event.target.checked); setStayId("stay-01"); }} /> Two stays</label>
+      <label><input type="checkbox" checked={failCheck} onChange={(event) => setFailCheck(event.target.checked)} /> Fail the check</label>
+      <button type="button" onClick={() => dispatch({ type: "reset-identity" })}>Reset verification</button>
+      <label><input type="checkbox" checked={failSave} onChange={(event) => setFailSave(event.target.checked)} /> Fail next save</label>
+      <button type="button" onClick={() => { dispatch({ type: "logout" }); setScreen("login"); }}>Log out</button>
+    </div>
+    {screen === "login" ? <LoginView title="Log in to host" email="woody@fakeemail.com" onLogin={() => { dispatch({ type: "login" }); setScreen("reservations"); }} />
+      : screen === "reservations" ? <HostReservationsView stays={summaries} reservations={reservations} renderImage={image} calendarHref="/hosting/calendar" onNavigate={navigate} />
+      : screen === "listing" ? <HostListingEditor key={stay.id} stayPicker={picker} stay={stay} listing={listing} original={catalogListing(stay)} amenityOptions={hostAmenityOptions()} saving={saving} saveError={saveError} statusMessage={status}
+          onEdit={() => setStatus(null)}
+          availability={{ blockedDays: (state.blockedDates[stay.id] ?? []).filter((date) => date >= minDate).length, calendarHref: "/hosting/calendar" }}
+          onNavigate={navigate}
+          onReset={() => { dispatch({ type: "reset-listing", stayId: stay.id }); setStatus("Original listing restored."); }}
+          onSave={(next) => {
+            setSaving(true); setSaveError(null); setStatus(null);
+            window.setTimeout(() => {
+              setSaving(false);
+              if (failSave) { setFailSave(false); setSaveError("This browser couldn't store your listing."); return; }
+              dispatch({ type: "save-listing", stayId: stay.id, listing: next });
+              setStatus("Saved in this browser.");
+            }, 600);
+          }} />
+      : screen === "verify" ? <>
+          <HostVerificationView verification={state.verification} returnHref="/hosting" onNavigate={navigate} onSubmit={(idType) => new Promise((resolve) => window.setTimeout(() => {
+            if (failCheck) { setFailCheck(false); resolve("failed"); return; }
+            if (failSave) { setFailSave(false); resolve("error"); return; }
+            dispatch({ type: "verify-identity", idType });
+            resolve("verified");
+          }, 1200))} />
+          {state.verification.status === "verified" && <div className="workbench-controls"><span>Guest stay page:</span><HostVerifiedMarker /></div>}
+          <HostProfileView name="Woody" species="Pileated woodpecker" biography="I came up for Woodstock and never quite got around to leaving." verified={state.verification.status === "verified"}><p>Stay cards render here.</p></HostProfileView>
+        </>
+      : <HostCalendarView key={stay.id} stayPicker={picker} listingTitle={listing.title} minDate={minDate} blockedDates={state.blockedDates[stay.id] ?? []} bookedDates={reservedNights(stayReservations)} onSave={(dates, blocked) => {
+          if (failSave) { setFailSave(false); return false; }
+          dispatch({ type: "set-blocked-dates", stayId: stay.id, dates, blocked });
+        }} />}
+  </div>;
+}
 
 function SupportPreview() { return <SupportEvalsProvider><SupportPreviewContent /></SupportEvalsProvider>; }
 function SupportPreviewContent() {
@@ -70,8 +141,9 @@ function SupportPreviewContent() {
  return <div className="vac-app"><div className="workbench-grid"><div className="workbench-support-page"><div className="workbench-support-chat"><SupportAgent guided={stage > 0 && stage !== 4} conversation={stage === 4 ? [] : lab.freeConversation} pending={lab.freePending} caseId={key} run={stage === 4 ? undefined : lab.runs[key]} onSend={message => stage > 0 && stage !== 4 ? lab.send(key) : lab.sendFree(message)} onReset={() => stage > 0 ? lab.resetConversation(key) : lab.resetFree()} /></div></div><LessonNavigationProvider active><div className="vac-developer-theme vac-lesson-shell"><div className="vac-dock-content"><SupportEvalsLab stage={stage} onStage={setStage} onAllLabs={() => setStage(0)} /></div><LabNavigationView selected="evaluations" stage={stage} embedded={false} onAllLabs={() => setStage(0)} onPrevious={() => setStage(Math.max(0, stage - 1))} onReset={() => { setStage(0); }} placement="footer" /></div></LessonNavigationProvider></div></div>;
 }
 
-type View = "support" | "experience" | "controls" | "inspect" | "getaway" | "planner" | "preview" | "saved" | "account" | "invite" | "products" | "reset" | "dates" | "filters" | "ai" | "booking" | "stay" | "replay" | "errors";
+type View = "hosting" | "support" | "experience" | "controls" | "inspect" | "getaway" | "planner" | "preview" | "saved" | "account" | "invite" | "products" | "reset" | "dates" | "filters" | "ai" | "booking" | "stay" | "replay" | "errors";
 const views: { id: View; label: string; description: string }[] = [
+ { id: "hosting", label: "Hosting", description: "Woody's host login, Reservations, listing editor, and availability calendar" },
  { id:"support", label:"Offline and online evaluations", description:"Support conversations, eval types, and regression coverage" },
   {id:"experience",label:"Twig experience",description:"Full interactive Twig with local navigation and events."},
   { id:"controls", label:"Playground controls", description:"Shared code, Wizard commands, connected choices, and the local MCP composer" },
@@ -284,6 +356,8 @@ const demoProfileBio = "Hi, I'm Edgar! I love long walks on the beach with my fa
 function AccountPreview() {
   const [signedIn, setSignedIn] = useState(false);
   const [screen, setScreen] = useState<AccountSection | "login">("login");
+  const [identity, setIdentity] = useState<"none" | "unverified" | "verified">("none");
+  const identityProp = identity === "none" ? undefined : identity === "verified" ? { verified: true as const } : { verified: false as const, verifyHref: "/profile/verify" };
   const [menuOpen, setMenuOpen] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [bookings, setBookings] = useState<BookedStaySummary[]>([]);
@@ -326,7 +400,7 @@ function AccountPreview() {
 
   const image = () => <div className="vac-image"><span>Stay photo</span></div>;
   const accountPage = screen === "profile" ? (
-    <ProfileOverview profile={profile} onBioChange={setProfileBio} />
+    <ProfileOverview profile={profile} onBioChange={setProfileBio} identity={identityProp} roleLabel={identity === "none" ? undefined : "Twig host"} onNavigate={() => setIdentity("verified")} />
   ) : screen === "saved" ? (
     <SavedStaysView
       stays={savedStays}
@@ -338,12 +412,13 @@ function AccountPreview() {
   ) : screen === "bookings" ? (
     <BookedStaysView bookings={bookings} renderImage={image} stayHref={(stay) => `/stays/${stay.id}`} onNavigate={() => {}} />
   ) : (
-    <AccountSettingsView value={settings} onChange={(value) => { setSettings(value); setSettingsMessage(null); }} onSave={() => setSettingsMessage("Changes saved in this local preview.")} statusMessage={settingsMessage} />
+    <AccountSettingsView value={settings} onChange={(value) => { setSettings(value); setSettingsMessage(null); }} onSave={() => setSettingsMessage("Changes saved in this local preview.")} statusMessage={settingsMessage} identity={identityProp} onNavigate={() => setIdentity("verified")} />
   );
 
   return <>
     <div className="workbench-controls">
       <button onClick={reset}>Reset demo</button>
+      <label>Identity <select value={identity} onChange={(event) => setIdentity(event.target.value as typeof identity)}><option value="none">Traveler (none)</option><option value="unverified">Host, not verified</option><option value="verified">Host, verified</option></select></label>
       <button disabled={!signedIn || savedIds.length > 0} onClick={() => setSavedIds([stays[0].id])}>Add saved fixture</button>
       <button disabled={!signedIn || bookings.length > 0} onClick={() => setBookings([{ id: "fixture-booking", stay: stays[0], dateLabel: "Oct 10–12", guestsLabel: "2 guests", statusLabel: "Upcoming" }])}>Add booking fixture</button>
     </div>
@@ -574,7 +649,7 @@ function ErrorTrackingPreview() { return <ErrorTrackingLabProvider active><Error
 export default function App() {
   const [view, setView] = useState<View>(() => { const requested = new URLSearchParams(window.location.search).get("view"); return views.some(item => item.id === requested) ? requested as View : "preview"; });
   const current = views.find((item) => item.id === view)!;
-  return <div className="workbench-shell"><aside className="workbench-sidebar"><span className="workbench-eyebrow">@posthog/twig-components</span><h1>Workbench</h1><p>Build and inspect components in the browser.</p><nav aria-label="Component previews">{views.map((item) => <button key={item.id} type="button" aria-current={view === item.id ? "page" : undefined} onClick={() => setView(item.id)}>{item.label}</button>)}</nav><small>Local fixtures only. No PostHog account or event upload.</small></aside><main><header><span className="workbench-eyebrow">Live preview</span><h2>{current.label}</h2><p>{current.description}</p></header><div className="workbench-preview" key={view}>{view === "support" ? <SupportPreview /> : view === "experience" ? <ExperiencePreview /> : view === "controls" ? <PlaygroundControlsPreview /> : view === "inspect" ? <InspectPreview /> : view === "getaway" ? <GetawayPreview /> : view === "planner" ? <TripPlannerPreview /> : view === "preview" ? <><CompactAiPreview /><CompactPreview /><PocketGuideInspectorPreview /><Preview /></> : view === "saved" ? <SavedStayPreview /> : view === "account" ? <AccountPreview /> : view === "invite" ? <InvitationPreview /> : view === "products" ? <ProductMenuPreview /> : view === "reset" ? <ResetPreview /> : view === "dates" ? <DatePickerPreview /> : view === "filters" ? <Filters /> : view === "ai" ? <Ai /> : view === "booking" ? <Booking /> : view === "stay" ? <Stay /> : view === "errors" ? <ErrorTrackingPreview /> : <Replay />}</div></main></div>;
+  return <div className="workbench-shell"><aside className="workbench-sidebar"><span className="workbench-eyebrow">@posthog/twig-components</span><h1>Workbench</h1><p>Build and inspect components in the browser.</p><nav aria-label="Component previews">{views.map((item) => <button key={item.id} type="button" aria-current={view === item.id ? "page" : undefined} onClick={() => setView(item.id)}>{item.label}</button>)}</nav><small>Local fixtures only. No PostHog account or event upload.</small></aside><main><header><span className="workbench-eyebrow">Live preview</span><h2>{current.label}</h2><p>{current.description}</p></header><div className="workbench-preview" key={view}>{view === "hosting" ? <HostingPreview /> : view === "support" ? <SupportPreview /> : view === "experience" ? <ExperiencePreview /> : view === "controls" ? <PlaygroundControlsPreview /> : view === "inspect" ? <InspectPreview /> : view === "getaway" ? <GetawayPreview /> : view === "planner" ? <TripPlannerPreview /> : view === "preview" ? <><CompactAiPreview /><CompactPreview /><PocketGuideInspectorPreview /><Preview /></> : view === "saved" ? <SavedStayPreview /> : view === "account" ? <AccountPreview /> : view === "invite" ? <InvitationPreview /> : view === "products" ? <ProductMenuPreview /> : view === "reset" ? <ResetPreview /> : view === "dates" ? <DatePickerPreview /> : view === "filters" ? <Filters /> : view === "ai" ? <Ai /> : view === "booking" ? <Booking /> : view === "stay" ? <Stay /> : view === "errors" ? <ErrorTrackingPreview /> : <Replay />}</div></main></div>;
 }
 
 function PlaygroundControlsPreview() {

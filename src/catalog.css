@@ -738,7 +738,8 @@
 .twig-login-view,
 .twig-profile-login-trigger,
 .twig-profile-menu,
-.twig-account-layout {
+.twig-account-layout,
+.twig-host-layout {
   --twig-account-paper: var(--vac-paper, #fffdf6);
   --twig-account-ink: var(--vac-ink, #2846a4);
   --twig-account-muted: var(--vac-muted, #625e57);
@@ -751,7 +752,8 @@
 .twig-login-view *,
 .twig-profile-login-trigger,
 .twig-profile-menu *,
-.twig-account-layout * {
+.twig-account-layout *,
+.twig-host-layout * {
   box-sizing: border-box;
 }
 .twig-account-avatar {
@@ -782,7 +784,8 @@
   font-size: 13px;
 }
 .twig-login-view .vac-button,
-.twig-account-layout .vac-button {
+.twig-account-layout .vac-button,
+.twig-host-layout .vac-button {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -797,22 +800,26 @@
   cursor: pointer;
 }
 .twig-login-view .vac-button:hover:not(:disabled),
-.twig-account-layout .vac-button:hover:not(:disabled) {
+.twig-account-layout .vac-button:hover:not(:disabled),
+.twig-host-layout .vac-button:hover:not(:disabled) {
   background: var(--twig-account-fill);
 }
 .twig-login-view .vac-primary,
-.twig-account-layout .vac-primary {
+.twig-account-layout .vac-primary,
+.twig-host-layout .vac-primary {
   border-color: var(--twig-account-ink);
   background: var(--twig-account-ink);
   color: var(--twig-account-paper);
 }
 .twig-login-view .vac-primary:hover:not(:disabled),
-.twig-account-layout .vac-primary:hover:not(:disabled) {
+.twig-account-layout .vac-primary:hover:not(:disabled),
+.twig-host-layout .vac-primary:hover:not(:disabled) {
   background: #203884;
   border-color: #203884;
 }
 .twig-login-view .vac-button:disabled,
-.twig-account-layout .vac-button:disabled {
+.twig-account-layout .vac-button:disabled,
+.twig-host-layout .vac-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -1099,7 +1106,9 @@
   display: grid;
   gap: 12px;
 }
-.twig-profile-bio-form textarea {
+.twig-profile-bio-form textarea,
+.twig-host-form textarea,
+.twig-chat-form textarea {
   display: block;
   width: 100%;
   min-height: 126px;
@@ -1112,7 +1121,9 @@
   font: inherit;
   line-height: 1.5;
 }
-.twig-profile-bio-form textarea:focus-visible {
+.twig-profile-bio-form textarea:focus-visible,
+.twig-host-form textarea:focus-visible,
+.twig-chat-form textarea:focus-visible {
   outline: 3px solid var(--twig-account-ink);
   outline-offset: 2px;
 }
@@ -1416,6 +1427,167 @@
 .twig-account-settings-actions p {
   margin: 0;
   color: var(--twig-account-muted);
+}
+/* Hosting reuses the account surfaces: page titles, booking cards, settings fieldsets, fields, and empty states. */
+.twig-host-layout {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+.twig-host-layout > h1 { margin-bottom: 0; }
+.twig-host-layout > .twig-account-muted { margin: -24px 0 0; }
+.twig-host-layout .twig-account-empty-icon svg { width: 26px; height: 26px; stroke-linecap: round; stroke-width: 1.5; }
+.twig-host-form { max-width: 720px; }
+/* Editable host fields match the description box and pickers; the sage fill is for read-only login fields. */
+.twig-host-form input:not([type="checkbox"]) { background: var(--twig-account-paper); }
+.twig-host-field { display: grid; gap: 6px; min-width: 0; }
+.twig-host-field label { font-size: 13px; color: var(--twig-account-muted); }
+.twig-host-field .twig-account-error { margin: 0; }
+.twig-host-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.twig-host-form [aria-invalid="true"] { border-color: #8d2e24; }
+/* Simulated ID verification: account rows, step forms, sample photo tiles, the guest-facing marker, and the public host profile. */
+.twig-host-verification-step { margin: 0 0 16px; font-size: 13px; }
+.twig-host-verification { max-width: 640px; }
+.twig-id-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.twig-id-tile { display: grid; justify-items: center; gap: 12px; padding: 24px 16px; border: 1px dashed var(--twig-account-line); border-radius: 3px; background: var(--twig-account-paper); text-align: center; }
+.twig-id-tile[data-added="true"] { border-style: solid; }
+/* Three damage photos sit in one row inside the 640px step form. */
+:is(.twig-cover-note, .twig-claim-note) { margin: 0; color: var(--twig-account-text); }
+/* Messages: inbox rows reuse the payments row list; conversations read as a transcript, not bubbles. */
+.twig-inbox-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.twig-inbox-row:hover strong { text-decoration: underline; }
+.twig-inbox-row:focus-visible { outline: 3px solid var(--twig-account-ink); outline-offset: 4px; }
+.twig-inbox-row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.twig-inbox-row[data-unread="true"] strong, .twig-inbox-row[data-unread="true"] .twig-money-item small { color: var(--twig-account-text); font-weight: 600; }
+.twig-inbox-unread { display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--twig-account-ink); vertical-align: middle; }
+.twig-inbox-time { flex: none; margin-top: 2px; color: var(--twig-account-muted); font-size: 13px; }
+/* Conversations read at a comfortable line length, like the listing editor. */
+.twig-conversation > .twig-account-settings { max-width: 720px; }
+.twig-chat { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.twig-chat:empty { display: none; }
+.twig-chat-empty { margin: 0; color: var(--twig-account-muted); text-align: center; }
+.twig-chat-message p { margin: 4px 0 0; color: var(--twig-account-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.twig-chat-meta { display: flex; align-items: baseline; gap: 8px; }
+.twig-chat-meta strong { color: var(--twig-account-text); font-weight: 500; }
+.twig-chat-message[data-mine="true"] .twig-chat-meta strong { color: var(--twig-account-ink); }
+.twig-chat-meta small, .twig-chat-note { color: var(--twig-account-muted); font-size: 13px; }
+.twig-chat-note small { margin-left: 8px; font-size: inherit; }
+.twig-chat-note { text-align: center; }
+.twig-chat-typing { margin: 0; font-size: 13px; }
+.twig-chat-typing:empty { position: absolute; }
+.twig-chat-form { display: grid; gap: 0; padding-top: 16px; border-top: 1px solid var(--twig-account-line); }
+/* The message box is the main control here, so it gets a clear edge and a placeholder. */
+.twig-chat-form .twig-host-field textarea { min-height: 72px; border-color: var(--twig-account-muted); }
+.twig-chat-form .twig-account-settings-actions { margin-top: 12px; }
+/* Covered events use the Verified check: cobalt check, charcoal text. */
+.twig-trip-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.twig-cover-list { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.twig-cover-list li { display: flex; align-items: center; gap: 8px; color: var(--twig-account-text); }
+.twig-cover-list svg { color: var(--twig-account-ink); }
+.twig-claim-photos { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.twig-id-tile strong { color: var(--twig-account-text); font-weight: 500; }
+.twig-id-tile-image { position: relative; display: grid; place-items: center; width: 96px; height: 64px; color: var(--twig-account-muted); }
+.twig-id-tile[data-added="true"] .twig-id-tile-image { color: var(--twig-account-ink); }
+.twig-id-tile-image > svg { width: 96px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+.twig-id-tile-check { position: absolute; right: -8px; bottom: -8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--twig-account-ink); color: var(--twig-account-paper); }
+:is(.twig-id-tile-check, .twig-host-verified, .twig-verified-status, .twig-cover-list) svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.twig-profile-facts .twig-profile-verify { margin-top: 8px; }
+.twig-verified-status { display: inline-flex; align-items: center; gap: 4px; color: var(--twig-account-ink); }
+.twig-account-static-details dd.twig-account-identity-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.twig-host-verification-done { justify-self: start; margin-top: 24px; }
+.twig-host-profile-species { margin: 0; color: var(--twig-account-muted); font-family: TwigFraunces, Georgia, serif; font-style: italic; }
+.twig-host-profile-stays { display: grid; gap: 16px; margin-top: 32px; }
+.twig-host-profile-stays > h2 { margin: 0; color: var(--twig-account-text); font-size: 20px; font-weight: 500; }
+.twig-host-verified { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; color: var(--vac-ink); font-size: 14px; }
+/* Shown only to hosts with two or more stays; matches the editable account fields. */
+.twig-host-stay-picker { display: grid; gap: 6px; width: min(100%, 372px); margin-bottom: 24px; }
+.twig-host-stay-picker label { color: var(--twig-account-muted); font-size: 13px; }
+.twig-host-stay-picker select {
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--twig-account-line);
+  border-radius: 3px;
+  background: var(--twig-account-paper);
+  color: var(--twig-account-text);
+  font: inherit;
+}
+.twig-host-stay-picker select:focus-visible { outline: 3px solid var(--twig-account-ink); outline-offset: 2px; }
+.twig-host-form input:focus-visible { outline: 3px solid var(--twig-account-ink); outline-offset: 2px; }
+.twig-host-form .twig-trip-error h3 { margin: 0 0 8px; font-size: 18px; font-weight: 500; }
+/* Approved inline calendar: the date picker's surface without the popover shadow. */
+/* One panel: the stay's name, then the calendar with its Blocked dates column. */
+.twig-availability {
+  container-type: inline-size;
+  display: grid;
+  gap: 24px;
+  max-width: 880px;
+  padding: 24px;
+  border: 1px solid var(--twig-account-line);
+  border-radius: 3px;
+  background: var(--twig-account-paper);
+}
+.twig-availability-header h2 {
+  margin: 0;
+  color: var(--twig-account-text);
+  font-size: 20px;
+  font-weight: 500;
+}
+.twig-availability-header p { margin: 4px 0 0; font-size: 14px; }
+.twig-availability-body {
+  display: grid;
+  grid-template-columns: minmax(0, 372px) minmax(0, 1fr);
+  gap: 32px;
+}
+.twig-availability-calendar {
+  min-width: 0;
+  color: var(--vac-ink, #2846a4);
+}
+.twig-calendar-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--twig-account-muted);
+  font-size: 13px;
+}
+.twig-calendar-key li { display: inline-flex; align-items: center; gap: 8px; }
+/* A blocked day stays cobalt while hovered or focused, so a click shows its result at once. */
+.twig-availability-calendar .vac-date-day[aria-pressed="true"]:is(:hover, :focus-visible) { background: var(--vac-ink); color: var(--vac-paper); }
+/* Days chosen for the Save panel: an inset cobalt ring, with a paper gap on days already blocked. */
+.twig-availability-calendar .vac-date-day[data-selected="true"] { background: var(--vac-fill); box-shadow: inset 0 0 0 2px var(--vac-ink); }
+.twig-availability-calendar .vac-date-day[data-selected="true"][aria-pressed="true"] { background: var(--vac-ink); box-shadow: inset 0 0 0 2px var(--vac-ink), inset 0 0 0 4px var(--vac-paper); }
+.twig-calendar-selection { gap: 4px; margin-top: 16px; }
+.twig-calendar-selection .twig-account-settings-actions { margin-top: 12px; }
+.twig-calendar-selection > p { margin: 0; font-size: 13px; }
+.twig-calendar-selection > .twig-calendar-selection-range { margin: 0; color: var(--twig-account-ink); font-size: 16px; font-weight: 600; }
+/* Blocks can't be selected on the calendar (Edit changes them), but stay cobalt. */
+.twig-availability-calendar .vac-date-day[aria-pressed="true"]:disabled { color: var(--vac-paper); opacity: 1; }
+.twig-host-availability-link { justify-self: start; margin-top: 12px; }
+.twig-host-blocks { align-content: start; display: grid; min-width: 0; }
+/* Same height as the month row, so both columns start on one line. */
+.twig-host-blocks h3 { display: flex; align-items: center; min-height: 36px; margin: 0 0 12px; color: var(--twig-account-text); font-size: 16px; font-weight: 600; }
+.twig-host-blocks > p { margin: 0; font-size: 14px; }
+.twig-host-block-list { margin: 0; padding: 0; list-style: none; }
+.twig-host-block-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--twig-account-line); }
+.twig-host-block-list li:last-child { border-bottom: 1px solid var(--twig-account-line); }
+.twig-host-block-list strong { display: block; white-space: nowrap; color: var(--twig-account-text); font-weight: 500; }
+.twig-host-block-actions { display: flex; flex-shrink: 0; gap: 16px; }
+/* The block being edited: its range turns cobalt, matching the selection on the calendar. */
+.twig-host-block-list li[aria-current="true"] strong { color: var(--twig-account-ink); }
+.twig-host-block-list small { display: block; margin-top: 2px; color: var(--twig-account-muted); font-size: 13px; }
+@media (max-width: 480px) { .twig-availability { padding: 16px; } }
+@container (max-width: 640px) {
+  .twig-availability-body { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+.twig-calendar-swatch { width: 12px; height: 12px; border-radius: 3px; }
+.twig-calendar-swatch[data-state="blocked"] { background: var(--vac-ink, #2846a4); }
+.twig-calendar-swatch[data-state="booked"] { background: var(--twig-account-muted); opacity: .48; }
+.twig-calendar-status { margin: 8px 0 0; font-size: 13px; line-height: 20px; }
+.twig-calendar-status:empty { margin: 0; }
+@media (max-width: 600px) {
+  .twig-host-field-row { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 700px) {
   .twig-account-layout {
@@ -1831,3 +2003,78 @@
 .twig-support-agent-compact .twig-trip-planner-compose textarea { min-height:48px; max-height:none; field-sizing:content; font:400 14px/22px var(--twig-font-body); }
 
 .twig-support-agent-compact .twig-trip-planner-message[data-speaker="assistant"] { padding:8px 12px; border-radius:3px; background:var(--vac-paper); color:var(--vac-text); }
+
+/* Saved-change status: a cobalt check and message that clears itself. Empty, it takes no space but stays a live region. */
+.twig-save-status { margin: 0; font-weight: 500; }
+.twig-save-status:empty { position: absolute; }
+.twig-save-status.twig-calendar-status:not(:empty), .twig-account-error.twig-calendar-status { margin-top: 12px; }
+
+/* Payments: checkout, account payments and host earnings (simulated). Sections use the settings panels. */
+.twig-payment-fields label { display: block; margin: 16px 0 4px; font-size: 13px; }
+.twig-payment-fields .twig-login-hint { margin: 0; }
+.twig-payment-fields input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--twig-account-line);
+  border-radius: 3px;
+  background: var(--twig-account-fill);
+  color: var(--twig-account-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: default;
+}
+.twig-payment-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.twig-pay-empty { margin: 0; }
+/* Same rhythm as Listing and Account settings: 32px from the title to the first panel, 22px above an action inside a panel. */
+.twig-payments > h1 + .twig-account-settings { margin-top: 32px; }
+.twig-account-settings fieldset > .twig-account-settings-actions { margin-top: 12px; }
+.twig-pay-form .twig-account-settings-actions { margin-top: 22px; }
+.twig-money-list { margin: 0; padding: 0; list-style: none; }
+.twig-money-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.twig-money-list li:first-child { padding-top: 0; }
+.twig-money-list li:last-child { padding-bottom: 0; }
+.twig-money-list li + li { border-top: 1px solid var(--twig-account-line); }
+.twig-money-item { min-width: 0; }
+.twig-money-item > *, .twig-money-amount > * { display: block; }
+.twig-money-list strong { color: var(--twig-account-text); font-weight: 500; }
+.twig-money-list small { margin-top: 4px; color: var(--twig-account-muted); font-size: 13px; }
+.twig-money-amount { flex-shrink: 0; text-align: right; }
+.twig-money-amount small:is([data-status="held"], [data-status="review"]) { color: var(--twig-account-ink); }
+.twig-earnings-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.twig-earnings-totals > div + div { border-top: 0; border-left: 1px solid var(--twig-account-line); }
+.twig-earnings-totals dd { color: var(--twig-account-ink); font-size: 24px; font-weight: 500; }
+.twig-earnings-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 16px 24px; border: 1px solid var(--twig-account-line); border-radius: 3px; }
+.twig-earnings-setup p { margin: 0; font-weight: 500; }
+.twig-checkout { max-width: 1080px; }
+.twig-checkout-back { justify-self: start; }
+.twig-checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 32px; align-items: start; }
+.twig-checkout-pay { width: 100%; font: inherit; }
+.twig-checkout-main > [role="status"]:empty { position: absolute; }
+.twig-checkout-main > [role="status"] { margin: -12px 0 0; }
+.twig-checkout-main > .twig-account-error { margin: 0; }
+.twig-checkout-stay { display: flex; gap: 16px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--twig-account-line); }
+.twig-checkout-image { flex: none; width: 112px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 3px; }
+.twig-checkout-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.twig-checkout-stay p { margin: 0; }
+.twig-checkout-stay-title { color: var(--twig-account-text); font-size: 16px; font-weight: 600; }
+.twig-checkout-price { display: grid; gap: 12px; margin: 6px 0 0; }
+.twig-checkout-price > div { display: flex; justify-content: space-between; gap: 16px; }
+.twig-checkout-price dt span { display: block; color: var(--twig-account-muted); font-size: 13px; }
+.twig-checkout-price dd { margin: 0; }
+.twig-checkout-total { padding-top: 12px; border-top: 1px solid var(--twig-account-line); font-weight: 600; }
+@media (max-width: 860px) {
+  .twig-checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .twig-checkout-summary { grid-row: 1; }
+}
+@media (max-width: 480px) {
+  .twig-earnings-totals { grid-template-columns: minmax(0, 1fr); }
+  .twig-earnings-totals > div + div { border-left: 0; border-top: 1px solid var(--twig-account-line); }
+  .twig-checkout-image { width: 88px; }
+}
+
+/* Support: “Talk to a person” sits under the AI support agent and opens the case form there. */
+.twig-support-escalation { margin-top: 24px; max-width: 720px; }
+.twig-support-escalation .twig-account-settings > h2 { margin: 0; font-size: 20px; }
+.twig-support-note { margin: 12px 0 0; font-size: 13px; }

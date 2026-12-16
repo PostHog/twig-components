@@ -61,6 +61,12 @@ When a lesson asks the learner to click a specific Twig control, put `vac-lab-ta
 
 On Twig.com, the playground's **Reset lab** action confirms a full local reset, clears Twig-owned browser storage, and returns the selected lab to its opening step without reloading the site. An embedded exercise can keep its own narrower reset by omitting `resetScope="twig"` from `LabNavigationView`.
 
+### Hosting sessions
+
+Twig.com owns the active demo session for both traveling and hosting. It passes the current person’s host sign-in status as `HostState.signedIn` on each call to `hostReducer`. The reducer uses that value to gate host mutations. Twig.com reads the persisted flag only when migrating legacy sessions.
+
+Standalone consumers such as the workbench can use the reducer’s `login` and `logout` actions to manage their local demo session.
+
 ## How changes reach the sites
 
 1. Change this repo. Use the [workbench](workbench.md) to click through the affected view or lab as you build it. Run `npm test`, `npm run workbench:build`, and `npm run gallery`; review the relevant preview. Run `npm pack --dry-run` before a release.
