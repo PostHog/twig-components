@@ -216,3 +216,57 @@ test("host views render reservations, the empty state, and calendar states", asy
   const withAvailability = renderToStaticMarkup(h(HostListingEditor, { stay, listing, original: listing, amenityOptions: hostAmenityOptions(), onSave() {}, onReset() {}, availability: { blockedDays: 3, calendarHref: "/hosting/calendar" } }));
   assert.match(withAvailability, /<legend>Availability<\/legend>[\s\S]*Blocked days<\/dt><dd>3<\/dd>[\s\S]*href="\/hosting\/calendar"[^>]*>Open calendar<\/a>/);
 });
+
+test("formatting-only listing edits leave Save disabled and Reset available", async (t) => {
+  const { JSDOM } = await import("jsdom");
+  const dom = new JSDOM('<!doctype html><div id="root"></div>');
+  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const previous = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+  }
+  const { act, createElement } = await import("react");
+  const { createRoot } = await import("react-dom/client");
+  const { HostListingEditor } = await import("../dist/Hosting.js");
+  const root = createRoot(document.getElementById("root"));
+  t.after(async () => {
+    await act(() => root.unmount());
+    dom.window.close();
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+
+  const original = catalogListing(stay);
+  const listing = { ...original, title: "Cabin", nightlyRate: 100 };
+  const saves = [];
+  await act(() => root.render(createElement(HostListingEditor, {
+    stay, listing, original, amenityOptions: hostAmenityOptions(),
+    onSave: (value) => saves.push(value),
+    onReset() {},
+  })));
+
+  const save = document.querySelector('button[type="submit"]');
+  const reset = () => document.querySelector(".twig-account-settings-actions button[type=button]");
+  const valueSetter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set;
+  async function update(field, value) {
+    const input = document.querySelector(`input[id$="-${field}"]`);
+    await act(() => {
+      valueSetter.call(input, value);
+      input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    });
+    assert.equal(input.value, value);
+  }
+
+  await update("title", "Cabin ");
+  await update("nightlyRate", "0100");
+  assert.equal(save.disabled, true);
+  assert.equal(reset()?.textContent, "Reset to original");
+  assert.deepEqual(saves, []);
+
+  await update("title", "Updated cabin");
+  assert.equal(save.disabled, false);
+  await act(() => save.click());
+  assert.deepEqual(saves, [{ ...listing, title: "Updated cabin", amenities: hostAmenityOptions().filter((amenity) => listing.amenities.includes(amenity)) }]);
+});

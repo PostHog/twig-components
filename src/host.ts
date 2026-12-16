@@ -1,3 +1,4 @@
+import { isIsoDate } from "./calendar-date.js";
 import { addDateDays } from "./DatePicker.js";
 import { characters, stays, type CharacterContent, type Stay } from "./catalog.js";
 import { demoBankAccount, isPayoutMethod, type PayoutMethod } from "./payments.js";
@@ -44,6 +45,7 @@ export function hostIdType(id: HostIdType) {
 
 export type HostState = {
   version: 1;
+  /** Standalone demo sign-in. Integrated hosts supply this from their active session. */
   signedIn: boolean;
   /** Saved edits by stay ID. A missing entry means the listing matches the catalog. */
   listings: Readonly<Record<string, HostListingFields>>;
@@ -317,10 +319,4 @@ function isListingFields(value: unknown): value is HostListingFields {
 
 function isIdType(value: unknown): value is HostIdType {
   return hostIdTypes.some((type) => type.id === value);
-}
-
-function isIsoDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const time = Date.parse(`${value}T00:00:00Z`);
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
 }

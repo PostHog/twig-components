@@ -51,6 +51,9 @@ test("claims are reviewed, then approved or declined, and pay out when approved"
   assert.equal(claim.status, "review");
   assert.equal(isProtectionClaim(claim), true);
   assert.equal(isProtectionClaim({ ...claim, photos: 0 }), false);
+  for (const field of ["checkIn", "checkOut", "filedOn", "decidedOn"]) {
+    assert.equal(isProtectionClaim({ ...claim, [field]: "2026-02-30" }), false, field);
+  }
   assert.equal(claimDecisionDue(claim, 1000 + claimReviewMs + 1), 0);
   assert.equal(claimOutcome(claim), "approved");
   assert.equal(claimOutcome({ amountCents: 2_000_000 }), "declined");

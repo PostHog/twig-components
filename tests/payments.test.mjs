@@ -16,6 +16,9 @@ test("payments keep only the demo card's brand and last four digits", () => {
   assert.deepEqual(payment, { amountCents: 106500, brand: "Visa", last4: "4242", paidOn: "2026-12-09" });
   assert.equal(isBookingPayment(payment), true);
   assert.equal(isBookingPayment({ ...payment, refundedOn: "2026-12-10" }), true);
+  assert.equal(isBookingPayment({ ...payment, paidOn: "2026-13-40" }), false);
+  assert.equal(isBookingPayment({ ...payment, refundedOn: "2026-02-29" }), false);
+  assert.equal(isBookingPayment({ ...payment, paidOn: "2028-02-29" }), true);
   assert.equal(isBookingPayment({ ...payment, last4: "4242 4242" }), false);
   assert.equal(isBookingPayment({ ...payment, amountCents: 0 }), false);
   assert.equal(cardLabel(payment), "Visa ending in 4242");

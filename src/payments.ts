@@ -1,3 +1,4 @@
+import { isIsoDate } from "./calendar-date.js";
 import { addDateDays } from "./DatePicker.js";
 
 /**
@@ -99,16 +100,14 @@ export function payoutTotal(payouts: readonly HostPayout[], statuses: readonly H
   return payouts.filter((payout) => statuses.includes(payout.status)).reduce((sum, payout) => sum + payout.amountCents, 0);
 }
 
-const isoDate = /^\d{4}-\d{2}-\d{2}$/;
-
 export function isBookingPayment(value: unknown): value is BookingPayment {
   if (!value || typeof value !== "object") return false;
   const payment = value as Partial<BookingPayment>;
   return Number.isSafeInteger(payment.amountCents) && payment.amountCents! > 0
     && payment.brand === demoCard.brand
     && typeof payment.last4 === "string" && /^\d{4}$/.test(payment.last4)
-    && typeof payment.paidOn === "string" && isoDate.test(payment.paidOn)
-    && (payment.refundedOn === undefined || (typeof payment.refundedOn === "string" && isoDate.test(payment.refundedOn)));
+    && isIsoDate(payment.paidOn)
+    && (payment.refundedOn === undefined || isIsoDate(payment.refundedOn));
 }
 
 export function isPayoutMethod(value: unknown): value is PayoutMethod {

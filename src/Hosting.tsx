@@ -192,8 +192,9 @@ export function HostListingEditor({
   const id = useId();
   const [draft, setDraft] = useState<HostListingDraft>(() => listingDraft(listing));
   const [errors, setErrors] = useState<HostListingErrors>({});
-  const savedDraft = listingDraft(listing);
-  const changed = JSON.stringify(normalize(draft)) !== JSON.stringify(normalize(savedDraft));
+  const validation = validateListingDraft(draft);
+  const draftEdited = JSON.stringify(draft) !== JSON.stringify(listingDraft(listing));
+  const changed = draftEdited && (!validation.listing || !sameListing(validation.listing, listing));
   const edited = !sameListing(listing, original);
   const firstError = useRef<HTMLElement | null>(null);
 
@@ -215,14 +216,13 @@ export function HostListingEditor({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = validateListingDraft(draft);
-    setErrors(result.errors);
-    if (!result.listing) {
-      const first = (["title", "description", "capacity", "nightlyRate"] as const).find((key) => result.errors[key]);
+    setErrors(validation.errors);
+    if (!validation.listing) {
+      const first = (["title", "description", "capacity", "nightlyRate"] as const).find((key) => validation.errors[key]);
       if (first) document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
-    onSave(result.listing);
+    if (changed) onSave(validation.listing);
   }
 
   const describe = (key: keyof HostListingErrors) => errors[key] ? `${id}-${key}-error` : undefined;
@@ -315,10 +315,6 @@ export function HostListingEditor({
       </form>
     </section>
   );
-}
-
-function normalize(draft: HostListingDraft): HostListingDraft {
-  return { ...draft, amenities: [...draft.amenities].sort() };
 }
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

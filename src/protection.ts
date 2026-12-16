@@ -1,3 +1,4 @@
+import { isIsoDate } from "./calendar-date.js";
 import { addDateDays } from "./DatePicker.js";
 import { moneyLabel, type HostPayoutSource } from "./payments.js";
 
@@ -140,8 +141,6 @@ export function claimReimbursements(claims: readonly ProtectionClaim[]): HostPay
     }));
 }
 
-const isoDate = /^\d{4}-\d{2}-\d{2}$/;
-
 export function isDamageCategory(value: unknown): value is DamageCategory {
   return damageCategories.some((item) => item.id === value);
 }
@@ -151,12 +150,12 @@ export function isProtectionClaim(value: unknown): value is ProtectionClaim {
   const claim = value as Partial<ProtectionClaim>;
   return typeof claim.id === "string" && !!claim.id
     && typeof claim.reservationId === "string" && typeof claim.stayId === "string" && typeof claim.guestName === "string"
-    && [claim.checkIn, claim.checkOut, claim.filedOn].every((date) => typeof date === "string" && isoDate.test(date))
+    && [claim.checkIn, claim.checkOut, claim.filedOn].every(isIsoDate)
     && isDamageCategory(claim.category)
     && Number.isSafeInteger(claim.amountCents) && claim.amountCents! >= 100 && claim.amountCents! <= hostCoverage.damageCents
     && typeof claim.note === "string" && claim.note.length <= claimLimits.noteLength
     && Number.isInteger(claim.photos) && claim.photos! >= 1 && claim.photos! <= claimLimits.maxPhotos
     && typeof claim.filedAt === "number" && Number.isFinite(claim.filedAt)
     && (claim.status === "review" || claim.status === "approved" || claim.status === "declined")
-    && (claim.decidedOn === undefined || (typeof claim.decidedOn === "string" && isoDate.test(claim.decidedOn)));
+    && (claim.decidedOn === undefined || isIsoDate(claim.decidedOn));
 }
