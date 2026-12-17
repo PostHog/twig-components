@@ -29,3 +29,12 @@ test('recommendations avoid unsolicited comparisons and clarify requested lake a
  for(const prompt of ['beach for five','Paris for two','forest for four'])assert.equal(ask(prompt).recommendations[0].caveat,undefined);
  assert.match(ask('forest with lake access').recommendations[0].caveat,/isn’t lakefront/);
 });
+
+test('a shared region keeps every stay there in play, and unknown places list every destination',()=>{
+ assert.equal(ask('a city stay in New York').recommendations[0].stayId,'stay-04');
+ assert.equal(ask('a cabin in New York').recommendations[0].stayId,'stay-01');
+ assert.equal(ask('Brooklyn for four').recommendations[0].stayId,'stay-04');
+ const r=ask('a cabin in Tokyo');
+ assert.equal(r.kind,'no-match');
+ for(const stay of stays)assert.match(r.text,new RegExp(stay.location.split(',')[0]),stay.id);
+});

@@ -1,7 +1,8 @@
+import { stays } from '../../catalog.js';
 import { createGenerationRecord, type TripPlannerRecord } from '../../trip-planner-records.js';
 import type { createInspectionBus } from "./twig-inspection.js";
 
-const knownStays = new Set(['stay-01', 'stay-02', 'stay-03']);
+const knownStays = new Set(stays.map(stay => stay.id));
 const outcomes = new Set(['question', 'recommendation', 'no-match', 'unknown']);
 
 /** Use the existing AIO teaching model without copying visitor messages or preferences. */

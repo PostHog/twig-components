@@ -86,6 +86,16 @@ test("workbench image URLs resolve to existing source assets", () => {
   }
 });
 
+test("every catalog photo is bundled for the embedded experience", async () => {
+  const { stays } = await import("../dist/catalog.js");
+  const { experienceAssets } = await import("../dist/experience/assets.js");
+  for (const image of stays.flatMap((stay) => stay.images)) {
+    const bundled = experienceAssets[image.src];
+    assert.ok(bundled, `${image.src} has no bundled asset`);
+    assert.ok(statSync(fileURLToPath(bundled)).isFile(), `${image.src}: ${bundled}`);
+  }
+});
+
 // A missing CSS export must fail even if the remaining styles all resolve.
 test("compact and full-surface styles remain separately importable", () => {
   for (const path of ["compact.css", "catalog.css", "lab.css"]) {
