@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.9](https://github.com/PostHog/twig-components/compare/v0.2.8...v0.2.9) (2026-12-17)
+
+
+### Features
+
+* add The Coop (Brooklyn) and host Frankie ([#50](https://github.com/PostHog/twig-components/issues/50)) ([1b91a7d](https://github.com/PostHog/twig-components/commit/1b91a7d0e0d11818757b14365e08b384a206aefe))
+* options for an Inspector-only toolbar ([#57](https://github.com/PostHog/twig-components/issues/57)) ([882e173](https://github.com/PostHog/twig-components/commit/882e173fa05ebdd67280703b5392369b2eb07343))
+
 ## [0.2.8](https://github.com/PostHog/twig-components/compare/v0.2.7...v0.2.8) (2026-12-16)
 
 
