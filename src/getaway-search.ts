@@ -15,6 +15,11 @@ export function tripNights(p: GetawayPreferences): number {
   const n=(Date.parse(p.checkOut)-Date.parse(p.checkIn))/86400000;
   return Number.isInteger(n) && n>0 ? n : 0;
 }
+function destinationList(stays: readonly Stay[]) {
+  const names=[...new Set(stays.map(s=>s.location?.split(',')[0].trim()).filter((x): x is string=>!!x))].sort().map(x=>x==='Adirondacks'?'the Adirondacks':x);
+  return names.length>1?`${names.slice(0,-1).join(', ')}, and ${names.at(-1)}`:names[0]??'our listed destinations';
+}
+
 /** Bounded catalog search, not a language model. Unknown requirements are never presented as verified. */
 export function findGetaway(input: string, previous: GetawayPreferences, stays: readonly Stay[]): GetawayReply {
   const q=input.toLowerCase().replace(/[’']/g,'');
@@ -23,8 +28,11 @@ export function findGetaway(input: string, previous: GetawayPreferences, stays: 
   if(/clear unverified requirement|continue without that requirement/.test(q))p.unverified=false;
   if(!input.trim() || input.length>500) return respond('unknown','Try a short description of your getaway.');
   if(/anywhere|any destination|no destination/.test(q)) p.destination='';
-  const place=stays.find(s=>s.location?.split(',').some(part=>part.trim().length>3 && q.includes(part.trim().toLowerCase())) || !!s.title && q.includes(s.title.toLowerCase()));
-  if(place) p.destination=place.location??'';
+  // Match the named part ("New York"), not the first stay's full location, so every stay there stays in play.
+  const titled=stays.find(s=>!!s.title && q.includes(s.title.toLowerCase().replace(/[’']/g,'')));
+  const part=stays.flatMap(s=>s.location?.split(',').map(x=>x.trim())??[]).find(x=>x.length>3 && q.includes(x.toLowerCase()));
+  const place=titled?.location??part;
+  if(place) p.destination=place;
   const group=q.match(/(?:for|party of|group of)\s+(\d+|one|two|three|four|five|six|seven|eight|ten)\b|\b(\d+)\s+(?:guests|people|adults)/);
   if(group) p.guests=String(numbers[group[1]]??Number(group[1]??group[2]));
   if(/just me|solo/.test(q))p.guests='1';
@@ -57,7 +65,7 @@ export function findGetaway(input: string, previous: GetawayPreferences, stays: 
   // Unknown requirements must be clarified, rather than discarded by a keyword match.
   if(/wheelchair|accessible|step.free|pet|dog|cat|pool|hot tub|sauna|breakfast|vegan|allerg|wifi|wi-fi|parking|restaurant|walkable|lakefront|secluded|private|snow|ski/.test(q))p.unverified=true;
   if(p.unverified)return respond('unknown','I can’t verify that requirement from our current listing details. I won’t assume a stay meets it. You can check the details, or say “continue without that requirement.”');
-  if(/\bin\s+[a-z]/.test(q)&&!place&&!/in (?:the |a )?(woods|forest|city|budget|total)/.test(q))return respond('no-match','I couldn’t match that destination to our collection. We have stays in the Adirondacks, Gold Coast, and Paris. Would any of those work?');
+  if(/\bin\s+[a-z]/.test(q)&&!place&&!/in (?:the |a )?(woods|forest|city|budget|total)/.test(q))return respond('no-match',`I couldn’t match that destination to our collection. We have stays in ${destinationList(stays)}. Would any of those work?`);
   if(/\bwhen|next weekend|tomorrow|next month|\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/.test(q))return respond('question','What exact check-in and check-out dates did you have in mind? Use YYYY-MM-DD for this simulation. I can calculate the stay total, but can’t check live availability.');
   const recognized=!!dates?.length||!!place||!!group||/help|choose|quiet|rest|recharge|forest|cabin|woods|beach|coast|ocean|city|kitchen|fire|lake|budget|night|total|anywhere|any setting|couple|solo|just me|two of us|show matches|try again|clear unverified requirement|continue without that requirement/.test(q);
   if(!recognized)return respond('unknown','I can help with our destinations, group sizes, budgets, and listed amenities. What kind of break sounds good: forest, beach, or city?');

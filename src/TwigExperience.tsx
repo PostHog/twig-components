@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ExperienceRuntime, type TwigExperienceEvent } from "./experience/Runtime.js";
+import { stays } from "./catalog.js";
 export type {TwigExperienceEvent} from "./experience/Runtime.js";
-function isStartingPath(path:string) { return /^(\/|\/about|\/login|\/profile(?:\/(?:saved|bookings|settings))?|\/stays\/stay-0[123])$/.test(path); }
+function isStartingPath(path:string) { return /^(\/|\/about|\/login|\/profile(?:\/(?:saved|bookings|settings))?)$/.test(path) || stays.some(stay => `/stays/${stay.id}` === path); }
 
 import { TwigNavigationProvider, type TwigNavigationValue } from "./experience/components/TwigNavigation.js";
 import { VacationShell } from "./experience/components/Playground.js";

@@ -1,4 +1,5 @@
 import type { PlaygroundActivity } from "../../PlaygroundPanels.js";
+import { stays } from "../../catalog.js";
 
 type Activity = Omit<PlaygroundActivity, "id">;
 export type InspectionContext = { operationId?: string; simulated?: boolean };
@@ -35,16 +36,16 @@ export function inspectionActivityForEvent(event: string, properties: Record<str
     surface: ["trip_details", "vacation_route"],
     setting: ["All", "Forest", "Coast", "City"],
     amenity: ["beach-access", "fire-pit", "lake-access"],
-    stay_id: ["stay-01", "stay-02", "stay-03"],
+    stay_id: stays.map(stay => stay.id),
     outcome: ["results", "empty", "invalid", "question", "recommendation", "no-match", "unknown", "success", "failure"],
   };
   for (const [name, values] of Object.entries(enums)) {
     if (values.includes(properties[name])) { safeProperties[name] = properties[name] as string; details.push(`${name}: ${properties[name]}`); }
   }
   if (typeof properties.selected === "boolean") details.push(`selected: ${properties.selected}`);
-  if (typeof properties.result_count === "number" && Number.isInteger(properties.result_count) && properties.result_count >= 0 && properties.result_count <= 3) details.push(`result_count: ${properties.result_count}`);
+  if (typeof properties.result_count === "number" && Number.isInteger(properties.result_count) && properties.result_count >= 0 && properties.result_count <= stays.length) details.push(`result_count: ${properties.result_count}`);
   for (const key of ["selected", "in_lab", "applied_to_results"] as const) if (typeof properties[key] === "boolean") safeProperties[key] = properties[key];
-  if (typeof properties.result_count === "number" && Number.isInteger(properties.result_count) && properties.result_count >= 0 && properties.result_count <= 3) safeProperties.result_count = properties.result_count;
+  if (typeof properties.result_count === "number" && Number.isInteger(properties.result_count) && properties.result_count >= 0 && properties.result_count <= stays.length) safeProperties.result_count = properties.result_count;
   if (event === "$exception" && typeof safeProperties.exception_type === "string") {
     safeProperties.$exception_list = [{type:safeProperties.exception_type}];
     delete safeProperties.exception_type;

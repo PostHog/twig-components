@@ -25,3 +25,10 @@ test('an action produces one local entry while subscribed; closing stops observa
  stop();publishInspectionActivity('twig_stay_filter_selected',{setting:'City'});
  assert.equal(rows.length,2);
 });
+
+test('every catalog stay and the full result count reach the Inspector',async()=>{
+ const {stays}=await import('../dist/catalog.js');
+ for(const stay of stays)assert.equal(inspectionActivityForEvent('twig_stay_viewed',{stay_id:stay.id}).properties.stay_id,stay.id);
+ assert.equal(inspectionActivityForEvent('twig_stay_filter_selected',{setting:'All',result_count:stays.length}).properties.result_count,stays.length);
+ assert.equal(inspectionActivityForEvent('twig_stay_filter_selected',{setting:'All',result_count:stays.length+1}).properties.result_count,undefined);
+});
