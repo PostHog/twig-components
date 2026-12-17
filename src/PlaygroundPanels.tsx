@@ -388,7 +388,10 @@ export function PlaygroundDock({
   placement = "inline",
   open = true,
   joinedBranding = false,
+  title,
 }: {
+  /** The dock's top line. */
+  title?: string;
   embedded: boolean;
   closeOnEscape?: boolean;
   onClose: () => void;
@@ -434,7 +437,7 @@ export function PlaygroundDock({
         <div className="vac-row">
           <h2 id="twig-playground-heading" ref={headingRef} tabIndex={-1}>
             {joinedBranding && placement === "edge" ? null : logo}
-            PostHog Playground
+            {title ?? "PostHog Playground"}
           </h2>
           {headerActions}
           {!embedded && placement !== "edge" && (
@@ -454,7 +457,7 @@ export function PlaygroundDock({
       aria-hidden={!open || undefined}
       inert={!open}
       className={`vac-dock vac-developer-theme${placement === "edge" ? " vac-edge-inspector" : ""}${joinedBranding ? " vac-joined-branding" : ""}${footer ? " vac-lesson-shell" : ""}`}
-      aria-label="Twig playground"
+      aria-label={title ?? "Twig playground"}
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented && closeOnEscape && !embedded) onClose();
       }}
@@ -490,8 +493,10 @@ function ConsoleControl({ label, disabled, onClick, children, surface = false }:
 }
 
 /** Persistent tools rail. Hosts own picking, placement, and analytics. */
-export function PlaygroundToolRail({ open, picking, selectedId, page, onOpen, onCollapse, onPick, onSelect, toggleRef, pickerRef, onHomeOpened, homeOpen, onHelpOpened, helpOpen = false, joinedBranding = false, productSelection = false, products = true }: {
+export function PlaygroundToolRail({ open, picking, selectedId, page, onOpen, onCollapse, onPick, onSelect, toggleRef, pickerRef, onHomeOpened, homeOpen, onHelpOpened, helpOpen = false, joinedBranding = false, productSelection = false, products = true, home = true }: {
   productSelection?: boolean;
+  /** Make the logo a Home button. Hosts without a Home page show a plain logo. */
+  home?: boolean;
   /** Show the four product buttons. Hosts without labs turn them off. */
   products?: boolean;
   joinedBranding?: boolean;
@@ -529,10 +534,10 @@ export function PlaygroundToolRail({ open, picking, selectedId, page, onOpen, on
     }}
     aria-label="PostHog website tools">
     <div className="vac-tool-rail-logo">
-      <button type="button" aria-label="Playground Home" aria-describedby={`${tipId}-home`} aria-pressed={open && homeActive} aria-controls="twig-playground" onClick={() => { if (onHomeOpened) onHomeOpened(); else onHelpOpened?.("click"); }}>
+      {home ? <button type="button" aria-label="Playground Home" aria-describedby={`${tipId}-home`} aria-pressed={open && homeActive} aria-controls="twig-playground" onClick={() => { if (onHomeOpened) onHomeOpened(); else onHelpOpened?.("click"); }}>
         <img src={new URL("./assets/posthog-logomark.svg", import.meta.url).href} width={28} height={24} alt="" />
         <TooltipBubble id={`${tipId}-home`} role="tooltip" className="vac-tool-tip">Home</TooltipBubble>
-      </button>
+      </button> : <img src={new URL("./assets/posthog-logomark.svg", import.meta.url).href} width={28} height={24} alt="PostHog" />}
     </div>
     <div className="vac-tool-rail-group" role="group" aria-label="Inspection tools">
       <button ref={pickerRef} type="button" aria-label="Inspect an element" aria-describedby={`${tipId}-inspect`} aria-pressed={open && !homeActive && picking} onClick={open && !homeActive && picking ? onCollapse : onPick}>
@@ -647,7 +652,11 @@ export function PlaygroundExplorer({ page, activity, choose, showMarker, onInspe
 
 
 /** Live local instrumentation, intentionally separate from the guided lesson directory. */
-export function PlaygroundInspectionView({ activity, selectedId, onSelect, describe, contexts, session, onSessionChange, showIntroduction = true, guidance, onExitTour }: {
+export function PlaygroundInspectionView({ activity, selectedId, onSelect, describe, contexts, session, onSessionChange, showIntroduction = true, showTitle = true, introduction = "Interact with Twig to explore its PostHog instrumentation.", guidance, onExitTour }: {
+  /** The sentence above the console. */
+  introduction?: ReactNode;
+  /** Show the "Inspector" heading. Hosts whose dock title already says Inspector turn it off. */
+  showTitle?: boolean;
   onExitTour?: () => void;
   guidance?: ReactNode;
   showIntroduction?: boolean;
@@ -687,13 +696,13 @@ export function PlaygroundInspectionView({ activity, selectedId, onSelect, descr
     onSelect(item.kind);
   }
   return <section id="twig-playground-detail" className="vac-lab vac-inspector" aria-label={onExitTour ? "Tour" : "Inspector"}>
-    {showIntroduction && <><div className="vac-inspector-heading">
+    {showIntroduction && <>{(showTitle || onExitTour) && <div className="vac-inspector-heading">
       <h3 tabIndex={-1} className="vac-inspector-title">{onExitTour ? "Tour" : "Inspector"}</h3>
       {onExitTour && <ConsoleControl label="Exit tour" disabled={false} surface onClick={onExitTour}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
       </ConsoleControl>}
-    </div>
-    {!guidance && <p className="vac-inspector-introduction">Interact with Twig to explore its PostHog instrumentation.</p>}</>}
+    </div>}
+    {!guidance && <p className="vac-inspector-introduction">{introduction}</p>}</>}
     {guidance}
     <div className="vac-inspector-stream-browser">
       <div className="vac-inspector-stream-controls" role="group" aria-label="Console controls">
