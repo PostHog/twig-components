@@ -273,6 +273,28 @@ test("the logo opens Home without a separate help control or selected product", 
   assert.doesNotMatch(rail, /aria-label="Open Product Analytics labs"[^>]*aria-pressed="true"/);
 });
 
+test("hosts without Home show a plain logo and only Inspect", () => {
+  const rail = render(h(PlaygroundToolRail, { page: playgroundPage("/", stays), open: false, home: false, products: false, picking: false, onOpen: noop, onCollapse: noop, onPick: noop, onSelect: noop, toggleRef: { current: null } }));
+  assert.match(rail, /<div class="vac-tool-rail-logo"><img[^>]*alt="PostHog"/);
+  assert.doesNotMatch(rail, /Playground Home|>Home</);
+  assert.match(rail, /aria-label="Inspect an element"/);
+  assert.doesNotMatch(rail, /labs"/);
+});
+
+test("an Inspector-only dock names itself and skips the duplicate heading", () => {
+  const dock = render(h(PlaygroundDock, { embedded: false, onClose: noop, headingRef: { current: null }, logo: null, navigation: null, recordingBar: null, pageKey: "home", guide: h(PlaygroundInspectionView, { activity: [], onSelect: noop, showTitle: false }), open: true, joinedBranding: true, placement: "edge", title: "PostHog Inspector" }));
+  assert.match(dock, /aria-label="PostHog Inspector"/);
+  assert.match(dock, /<h2[^>]*>PostHog Inspector<\/h2>/);
+  assert.doesNotMatch(dock, /PostHog Playground|vac-inspector-title/);
+  assert.match(dock, /Interact with Twig to explore its PostHog instrumentation/);
+});
+
+test("hosts can set the Inspector introduction", () => {
+  const view = render(h(PlaygroundInspectionView, { activity: [], onSelect: noop, introduction: "Twig is instrumented with PostHog products." }));
+  assert.match(view, /<p class="vac-inspector-introduction">Twig is instrumented with PostHog products.<\/p>/);
+  assert.doesNotMatch(view, /Interact with Twig/);
+});
+
 test("joined edge branding keeps the logo out of the expanded title", () => {
   const props = { embedded: false, onClose: noop, headingRef: { current: null }, logo: h("img", { src: "/brand.svg", alt: "" }), navigation: null, recordingBar: null, pageKey: "home", guide: null, open: true, joinedBranding: true };
   assert.doesNotMatch(render(h(PlaygroundDock, { ...props, placement: "edge" })), /brand.svg/);
