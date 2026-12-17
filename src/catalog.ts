@@ -251,8 +251,24 @@ export const stays: readonly Stay[] = [
     sleepingArrangements: ["Queen bed", "Queen bed"],
     amenities: ["Roof deck", "Full kitchen", "Washer", "Wi-Fi"],
     cancellationPolicy: null,
-    // TODO before merging: add licensed photos (Unsplash, with credit and creditUrl like the other stays).
-    images: [],
+    images: [
+      {
+        src: "/twig/stays/the-coop/living-room.jpg",
+        alt: "Bright loft living room with arched windows, a spiral staircase, a chandelier, and a gray sectional sofa",
+        source: "davide-colonna-DZrZhVd_wR0-unsplash.jpg",
+        credit: "Davide Colonna / Unsplash",
+        creditUrl:
+          "https://unsplash.com/photos/gray-sofa-near-white-wooden-cabinet-DZrZhVd_wR0",
+      },
+      {
+        src: "/twig/stays/the-coop/brownstone.jpg",
+        alt: "Red brick building with arched entrances and iron balconies on a tree-lined Brooklyn street",
+        source: "luca-kursawe-fjWwR8spXz4-unsplash.jpg",
+        credit: "Luca Kursawe / Unsplash",
+        creditUrl:
+          "https://unsplash.com/photos/a-red-car-parked-in-front-of-a-tall-brick-building-fjWwR8spXz4",
+      },
+    ],
   },
 ];
 
