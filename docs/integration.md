@@ -84,7 +84,7 @@ Release Please starts from the published `0.2.1` version (`2a24830`) and keeps o
 3. Review and merge the release PR when the group is ready. Release Please creates the version tag and GitHub release, then starts the npm publish job from that tag. The `npm-publish` environment still requires Team Wizard & Docs approval before the package is published.
 4. Update each consumer only when it needs the new npm version. If publishing fails after the GitHub release is created, run **Release and publish to npm** manually on `main` with the existing version tag to retry.
 
-The release workflow uses GitHub's built-in token by default. For CI to run automatically on its release PRs, add a `RELEASE_PLEASE_TOKEN` GitHub Actions secret using a fine-grained personal access token with repository contents, pull requests, and issues write access. Without it, GitHub may require manual approval before CI runs on bot-created release PRs. Publishing uses npm trusted publishing and needs no npm token.
+Release Please uses a short-lived token from the `releaser-twig-components` GitHub App. The App has no private key and the repo stores no token. GitHub issues the token only to `publish.yml` on a push to `main`, so do not rename the workflow. The App opens the release PR, so CI starts on it without a manual close and reopen. Publishing uses npm trusted publishing and needs no npm token.
 
 ## Publishing and consumer adoption
 
